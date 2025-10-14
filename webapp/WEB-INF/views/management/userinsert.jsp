@@ -12,325 +12,510 @@
     <link rel="stylesheet" href="/tkheat/css/management/userinsert2.css">
     <script type="text/javascript" src="https://oss.sheetjs.com/sheetjs/xlsx.full.min.js"></script>
     <style>
-
     
-	.container {
+        .container {
             display: flex;
             justify-content: space-between;
-            margin-left:5px;
+            padding: 20px;
+            margin-left: 1008px;
+            margin-top: 200px;
         }
-
-        #tab1, #tab2, #tab3, #tab4 {
-            visibility: hidden;
+        .view {
+            display: flex;
+            justify-content: center;
+            margin-top: 1%;
         }
-
-        #tab1 {
-            visibility: visible;
+        .tab {
+            width: 95%;
+            margin-bottom: 37px;
+            margin-top: 5px;
+            height: 45px;
+            border-radius: 6px 6px 0px 0px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
-
-        .tabulator {
+        .modal {
+            display: none;
+            position: fixed;
+            left: 0;
+            top: 0;
             width: 100%;
-            max-width: 100%;
-            max-height: 1200px;
-            overflow-x: hidden !important;  
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            transition: opacity 0.3s ease-in-out;
         }
-        
-        .tabulator .tabulator-cell {
-            white-space: normal !important;
-            word-break: break-word; 
+	    .modal-content {
+	        background: white;
+	        width: 24%;
+	        max-width: 500px;
+	        height: 80vh; 
+	        overflow-y: auto; 
+	        margin: 6% auto 0;
+	        padding: 20px;
+	        border-radius: 10px;
+	        position: relative;
+	        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+	        transform: scale(0.8);
+	        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+	        opacity: 0;
+	    }
+        .modal.show {
+            display: block;
+            opacity: 1;
+        }
+        .modal.show .modal-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .close {
+            background-color:white;
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .modal-content form {
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-content label {
+            font-weight: bold;
+            margin: 10px 0 5px;
+        }
+        .modal-content input, .modal-content textarea {
+            width: 97%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .modal-content button {
+            background-color: #d3d3d3;
+            color: black;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            margin-top: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .modal-content button:hover {
+            background-color: #a9a9a9;
+        }
+        .button-container {
+    		display: flex;
+		    gap: 10px;
+		    margin-left: auto;
+		    margin-right: 10px;
+		    margin-top: 40px;
+		}
+		.box1 {
+		    display: flex;
+		    justify-content: right;
+		    align-items: center;
+		    width: 1000px;
+		    margin-right: 20px;
+		    margin-top:4px;
+		}
+        .dayselect {
+            width: 20%;
             text-align: center;
+            font-size: 15px;
         }
-        
-.row_select{
-	background-color:#9ABCEA !important;
+        .daySet {
+        	width: 20%;
+      		text-align: center;
+            height: 16px;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+        .daylabel {
+            margin-right: 10px;
+            margin-bottom: 13px;
+            font-size: 18px;
+            margin-left: 20px;
+        }
+        button-container.button{
+        height: 16px;
+        }
+         .mid{
+        margin-right: 9px;
+	    font-size: 20px;
+	    font-weight: bold;
+	
+	    height: 42px;
+	    margin-left: 9px;
+        }
+        .row_select {
+	    background-color: #ffeeba !important;
+	    }
+	    
+	    .form-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;           /* 레이블–인풋 간격 */
+  flex-wrap: wrap;     /* 화면 좁아지면 줄 바꿈 */
+  margin-bottom: 12px; /* 각 행 간 간격 */
 }
-.box1 {
-	display: flex;
-	justify-content: right;
-	align-items: center;
-	width: 1500px;
-	margin-left: -780px;
-}
+	.delete-button {
+	    height: 40px; /* tab보다 조금 작게 설정 */
+	    padding: 0 11px; /* 좌우 패딩 */
+	    border: 1px solid rgb(53, 53, 53);
+	    border-radius: 4px; /* 모서리 둥글게 */
+	    background-color: #ffffff; /* 배경색 */
+	    cursor: pointer; /* 포인터 커서 */
+	    display: flex; /* 내부 요소를 플렉스 박스로 설정 */
+	    align-items: center; /* 버튼 안에서 세로 가운데 정렬 */
+	}
 
-.box1 input{
-	width : 5%;
-}
-.box1 select{
-	width: 5%
-}    
-    
     </style>
-    
-    
-    <body>
-    
-    <div class="tab">
-    <div class="box1">
-           <p class="tabP" style="font-size: 20px; margin-left: 40px; color: white; font-weight: 800;"></p>
-        
-        
-		<label class="daylabel">부서 :</label>
-		<input type="text" class="user_buso" id="user_buso" style="font-size: 16px;" autocomplete="off">
-			
-		<label class="daylabel">직책 :</label>
-		<input type="text" class="user_jick" id="user_jick" style="font-size: 16px;" autocomplete="off">
-			
-		<label class="daylabel">이름 :</label>
-		<input type="text" class="user_name" id="user_name" style="font-size: 16px;" autocomplete="off">
-			
-		<label class="daylabel">재직구분 :</label>
-		<input type="text" class="user_ret" id="user_ret" style="font-size: 16px; autocomplete="off">
-			
-		<label class="daylabel">보고서타입 :</label>
-		<input type="text" class="" id="" style="font-size: 16px; autocomplete="off">
-			
-	</div>
-    <div class="button-container">
-        <button class="select-button" onclick="getAllUserList();">
-            <img src="/tkheat/css/image/search-icon.png" alt="select" class="button-image">
-           
-        </button>
-        <button class="insert-button">
-            <img src="/tkheat/css/image/insert-icon.png" alt="insert" class="button-image">
-          
-        </button>
-        <button class="excel-button">
-            <img src="/tkheat/css/image/excel-icon.png" alt="excel" class="button-image">
-            
-        </button>
-        <button class="printer-button">
-            <img src="/tkheat/css/image/printer-icon.png" alt="printer" class="button-image">
-            
-        </button>
-    </div>
-</div>
+</head>
 
-<main class="main">
+<body>
+
+    <main class="main">
+        <div class="tab">
+        
+
+            <div class="button-container">
+            
+               <div class="box1">
+	           <p class="tabP" style="font-size: 20px; margin-left: 40px; color: white; font-weight: 800;"></p>
+	           <label class="daylabel">입사 연도 :</label>
+				<input type="text" autocomplete="off" class="yearSet" id="startDate" style="font-size:16px; height:30px; width:220px; margin-bottom:10px; text-align:center; border-radius:6px; border:1px solid #ccc;" placeholder="시작 날짜 선택">
+				
+				<!-- <span class="mid"  style="font-size: 20px; font-weight: bold; margin-botomm:10px;"> ~ </span> -->
 	
-	<div class="container">
-	  <div id="tab1" class="tabulator"></div>
+			<!-- 	<input type="text"autocomplete="off" class="daySet" id="endDate" style="font-size: 16px; margin-bottom:10px;" placeholder="종료 날짜 선택"> 
+ -->
+	
+			  <label class="daylabel">성명 :</label>
+			 <input type="text" id="user_name" style="font-size:16px; height:30px; width:220px; margin-bottom:10px; text-align:center; border-radius:6px; border:1px solid #ccc;" placeholder="이름 입력">
+
+
+
 	</div>
+
+	           
+		
+                <button class="select-button">
+                    <img src="/tkheat/css/image/search-icon.png" alt="select" class="button-image">조회
+                </button>
+                <button class="insert-button">
+                    <img src="/tkheat/css/image/insert-icon.png" alt="insert" class="button-image">추가
+                </button>
+<!--                 <button class="delete-button">
+				    <img src="/geomet/css/tabBar/xDel3.png" alt="delete" class="button-image"> 삭제
+				</button>
+                
+                
+                <button class="excel-button">
+                    <img src="/geomet/css/tabBar/excel-icon.png" alt="excel" class="button-image">엑셀
+                </button> -->
+                
+            </div>
+        </div>
+
+        <div class="view">
+            <div id="dataTable"></div>
+        </div>
+    </main>
 	
+	   <div id="modalContainer" class="modal">
+	    <div class="modal-content">
+	<!--         <span class="close">&times;</span> -->
+	        <h2>사용자 등록</h2>
+	        <form id="corrForm"autocomplete="off">
+	          
+		<!-- 	<input type="text" name="user_code" style="display:none;">
+ -->
 	
-	<div class="userModal">
-	<div class="user-insert-box"></div>
-    <div class="user-inser-header">작업자등록</div>
-    <div class="user-no-box">사원번호</div>
-    <div class="user-buso-box">부서</div>
-    <div class="user-name-box">이름</div>
-    <div class="user-jick-box">직책</div>
-    <div class="user-jdate-box">입사일</div>
-    <div class="user-odate-box">퇴사일</div>
-    <div class="user-id-box">아이디</div>
-    <div class="user-pwd-box">패스워드</div>
-    <div class="user-phone-box">휴대전화</div>
-    <div class="user-add-box">주소</div>
-    <div class="user-bigo-box">비고</div>
-    <div class="user-sms-box">SMS 발송</div>
-    <input type="text" class="user-no">
-    <input type="text" class="user-name">
-    <input type="text" class="user-buso">
-    <input type="text" class="user-jick">
-    <input type="date" class="user-jdate">
-    <input type="date" class="user-odate">
-    <input type="text" class="user-id">
-    <input type="text" class="user-pwd">
-    <input type="text" class="user-phone">
-    <input type="text" class="user-add">
-    <input type="text" class="user-bigo">
-    <div class="save">저장</div>
-    <div class="close">닫기</div>
+	            <label>ID</label>
+				<input type="text" name="user_id">
+	
+	           <label>PassWord</label>
+	           <input type="text" name="user_pw">
+
+	
+	            <label>성명</label>
+	            <input type="text" name="user_name">
+	            
+	            <label>입사일</label>
+	            <input type="text" name="st_day" class="daySet" style="text-align: left;">
+
+	            
+	              <label>전화번호</label>
+	            <input type="text" name="user_phone">
+	            
+	            
+	            
+	        <select name="user_level" style="display: none;">
+			  <option value="3">기본</option>
+			</select>
+			
+			<select name="user_yn" style="display: none;">
+			  <option value="Y">기본</option>
+			</select>
+			           	            	
+	            <label>부서</label>
+	             <input type="text" name="user_busu">
+	           
+	            <label>직책</label>
+	             <input type="text" name="user_jick">
+	             
+	        <label>1라인</label>
+			<select name="message_yn">
+			  <option value="Y">수신</option>
+			  <option value="N">수신 안함</option>
+			</select>
+			
+			<label>2라인</label>
+			<select name="message_yn2">
+			  <option value="Y">수신</option>
+			  <option value="N">수신 안함</option>
+			</select>
+	            
+	         
+	
+	            <button type="submit" id="saveCorrStatus">저장</button>
+	            <button type="submit" id="updateCorrStatus" style="display: none;">수정</button>
+	            <button type="button" id="closeModal">닫기</button>
+	        </form>
+	    </div>
 	</div>
-	
-	
-	
-	
-</main>
-    
+
 
 <script>
+let now_page_code = "h03";
+var dataTable;
+var selectedRowData = null;
 
-	//전역변수
-    var userTable;	
-	
+$(function() {
+  // Initialize the dataTable
+  dataTable = new Tabulator('#dataTable', {
+    height: "705px",
+    layout: "fitColumns",
+    headerHozAlign: "center",
+    ajaxConfig: { method: 'POST' },
+    ajaxLoader: false,
+    ajaxURL: "/tkheat/user/selectList",
+    ajaxParams: {},
+    placeholder: "조회된 데이터가 없습니다.",
+    ajaxResponse: function(url, params, response) {
+     // console.log("서버 응답 데이터 확인:", response);
+      return response;
+    },
+    columns: [
+      { title: "NO", formatter: "rownum", hozAlign: "center", width: 120 },
+      { title: "user_code", field: "user_code", sorter: "string", width: 240, hozAlign: "center", visible: false },
 
-	//로드
-	$(function(){
-		//전체 사용자목록 조회
-		getAllUserList();
-	});
-	
-	
-	
-	
-	
-	//함수
-	function getAllUserList(){
-		
-		
-		userTable = new Tabulator("#tab1", {
-		    height:"760px",
-		    layout:"fitColumns",
-		    selectable:true,	//로우 선택설정
-		    tooltips:true,
-		    selectableRangeMode:"click",
-		    selectableRows:true,
-		    reactiveData:true,
-		    headerHozAlign:"center",
-		    ajaxConfig:"POST",
-		    ajaxLoader:false,
-		    ajaxURL:"/tkheat/management/authority/userList",
-		    ajaxProgressiveLoad:"scroll",
-		    ajaxParams:{
-		    	"user_buso": $("#user_buso").val(),
-                "user_jick": $("#user_jick").val(),
-                "user_name": $("#user_name").val(),
-                "user_ret": $("#user_ret").val(),
-			   },
-		    ajaxResponse:function(url, params, response){
-		    	console.log(response);
-		    	console.log(params);
-		    	console.log(url);
-				$("#tab1 .tabulator-col.tabulator-sortable").css("height","29px");
-		        return response; //return the response data to tabulator
-		    },
-		    placeholder:"조회된 데이터가 없습니다.",
-		    paginationSize:20,
-		    columns:[
-		        {title:"NO", field:"idx", sorter:"int", width:180,
-		        	hozAlign:"center"},
-		        {title:"아이디", field:"user_no", sorter:"string", width:250,
-		        	hozAlign:"center"},
-		        {title:"부서", field:"user_buso", sorter:"string", width:250,
-		        	hozAlign:"center"},
-		        {title:"직책", field:"user_jick", sorter:"string", width:250,
-		        	hozAlign:"center"},
-		        {title:"성명", field:"user_name", sorter:"string", width:250,
-		        	hozAlign:"center"},
-		        {title:"입사일", field:"user_jdate", sorter:"string", width:200,
-			        hozAlign:"center"},	
-		        {title:"퇴사", field:"user_ret", sorter:"string", width:100,
-		        	hozAlign:"center"},
-		    ],
-		    rowFormatter:function(row){
-			    var data = row.getData();
-			    
-			    row.getElement().style.fontWeight = "700";
-				row.getElement().style.backgroundColor = "#FFFFFF";
-			},
-			rowClick:function(e, row){
+      { title: "아이디", field: "user_id", sorter: "string", width: 100, hozAlign: "center" },
+      { title: "비밀번호", field: "user_pw", sorter: "string", width: 240, hozAlign: "center", visible: false },
+      { title: "성명", field: "user_name", sorter: "string", width: 240, hozAlign: "center" },
+      { title: "입사일", field: "st_day", width: 170, hozAlign: "center" },
+      { title: "전화번호", field: "user_phone", width: 200, hozAlign: "center" },
+      { title: "등급", field: "user_level", sorter: "string", width: 240, hozAlign: "center", visible: false },
 
-				$("#tab1 .tabulator-tableHolder > .tabulator-table > .tabulator-row").each(function(index, item){
-						
-					if($(this).hasClass("row_select")){							
-						$(this).removeClass('row_select');
-						row.getElement().className += " row_select";
-					}else{
-						$("#tab1 div.row_select").removeClass("row_select");
-						row.getElement().className += " row_select";	
-					}
-				});
+      { title: "부서", field: "user_busu", sorter: "string", width: 120, hozAlign: "center" },
+      { title: "직책", field: "user_jick", sorter: "string", width: 120, hozAlign: "center" },
+      { title: "1호기 수신", field: "message_yn", sorter: "string", width: 200, hozAlign: "center",
+          formatter: function(cell, formatterParams, onRender){
+              const value = cell.getValue();
+              if (value === 'Y') {
+                  return "수신";
+              } else if (value === 'N') {
+                  return "수신 안함";
+              } else {
+                  return value; // Y/N이 아닌 다른 값은 그대로 출력
+              }
+          }
+       },
+      { title: "2호기 수신", field: "message_yn2", sorter: "string", width: 200, hozAlign: "center",
+           formatter: function(cell, formatterParams, onRender){
+               const value = cell.getValue();
+               if (value === 'Y') {
+                   return "수신";
+               } else if (value === 'N') {
+                   return "수신 안함";
+               } else {
+                   return value; // Y/N이 아닌 다른 값은 그대로 출력
+               }
+           }
+        }
+    ],
+    rowClick: function(e, row) {
+      $('#dataTable .tabulator-row').removeClass('row_select');
+      row.getElement().classList.add('row_select');
+      selectedRowData = row.getData();
+    },
+    rowDblClick: function(e, row) {
+      var d = row.getData();
+      selectedRowData = d;
+      $('#corrForm')[0].reset();
+      $('input[name="no"]').val(d.idx);
+      $('input[name="user_id"]').val(d.user_id);
+      $('input[name="user_pw"]').val(d.user_pw);
+      $('input[name="st_day"]').val(d.st_day);
+      $('input[name="user_phone"]').val(d.user_phone);
+      $('input[name="user_name"]').val(d.user_name);
+      $('select[name="user_level"]').val(d.user_level);
+      $('input[name="user_busu"]').val(d.user_busu);
+      $('input[name="user_jick"]').val(d.user_jick);
 
-				var rowData = row.getData();
-				$(".userName").text(rowData.user_name);
-				
-				
-			},
-			rowDblClick:function(e, row){
+      // 저장 숨기고 수정 보이게
+      $('#saveCorrStatus').hide();
+      $('#updateCorrStatus').show();
+      
+      $('#modalContainer').show().addClass('show');
+    }
+  });
 
+  // 조회 버튼 클릭 시
+  $('.select-button').click(function() {
+    var user_name = $('#user_name').val();
+    var startDate = $('#startDate').val();
+/*     console.log("조회 버튼 클릭됨 - 전송 데이터:", {
+      user_name: user_name,
+      startDate: startDate
+    }); */
+   // console.log("전송된 startDate 값:", startDate);
 
-				var rowData = row.getData();
-				$(".userName").text(rowData.user_name);
-				
-				
-			},			
-		});		
-	}
-	
-	
+    dataTable.setData("/geomet/user/userInsert/select", {
+      user_name: user_name,
+      startDate: startDate
+    });
+  });
 
+  // 삽입 버튼 클릭 시
+  $('.insert-button').click(function() {
+      // 수정 숨기고 저장 보이게
+      $('#saveCorrStatus').show();
+      $('#updateCorrStatus').hide();
+    selectedRowData = null;
+    $('#corrForm')[0].reset();
+    $('#modalContainer').show().addClass('show');
+  });
 
-	// 드래그 기능 추가
-	const modal = document.querySelector('.userModal');
-	const header = document.querySelector('.user-inser-header'); // 헤더를 드래그할 요소로 사용
+  // 삭제 버튼 클릭 시
+  $('.delete-button').click(function() {
+    if (!selectedRowData) {
+      alert('삭제할 행을 먼저 클릭해 주세요.');
+      return;
+    }
+    if (!selectedRowData) {
+    	  alert('삭제할 행을 먼저 클릭해 주세요.');
+    	  return;
+    	}
+    	if (!confirm('선택된 항목을 정말 삭제하시겠습니까?')) return;
 
-	header.addEventListener('mousedown', function(e) {
-	    let offsetX = e.clientX - modal.getBoundingClientRect().left; // 마우스와 모달의 x 위치 차이
-	    let offsetY = e.clientY - modal.getBoundingClientRect().top; // 마우스와 모달의 y 위치 차이
+    	const deleteData = { user_code: selectedRowData.user_code };
+    	console.log("삭제 요청 데이터:", deleteData); // 추가된 로그
 
-	    function moveModal(e) {
-	        modal.style.left = (e.clientX - offsetX) + 'px';
-	        modal.style.top = (e.clientY - offsetY) + 'px';
-	    }
+    	$.ajax({
+    	  url: "/geomet/user/userInsert/delete",
+    	  type: "POST",
+    	  contentType: "application/json",
+    	  data: JSON.stringify(deleteData),
+    	  success: function(res) {
+    	    alert('삭제되었습니다.');
+    	
+    	    dataTable.setData("/geomet/user/userInsert/select", {});
+    	    selectedRowData = null;
+    	  },
+    	  error: function() {
+    	    alert('삭제 중 오류가 발생했습니다.');
+    	  }
+    	});
+  });
 
-	    function stopMove() {
-	        window.removeEventListener('mousemove', moveModal); // 이동 중지
-	        window.removeEventListener('mouseup', stopMove); // 마우스 업 이벤트 제거
-	    }
+  // 모달 닫기
+  $('.close, #closeModal').click(function() {
+    $('#modalContainer').removeClass('show').hide();
+  });
 
-	    window.addEventListener('mousemove', moveModal); // 마우스 이동 이벤트
-	    window.addEventListener('mouseup', stopMove); // 마우스 업 이벤트
-	});
-		
-
-	// 모달 열기
-	const insertButton = document.querySelector('.insert-button');
-	const userModal = document.querySelector('.userModal');
-	const closeButton = document.querySelector('.close');
-
-	insertButton.addEventListener('click', function() {
-	    userModal.style.display = 'block'; // 모달 표시
-	});
-
-	closeButton.addEventListener('click', function() {
-	    userModal.style.display = 'none'; // 모달 숨김
-	});
-
-
-
-
-	// 사용자 등록 모달 ajax
-	
-	$('.save').click(function() {
-    const userData = {
-        user_no: $('.user-no').val(),
-        user_name: $('.user-name').val(),
-        user_buso: $('.user-buso').val(),
-        user_jick: $('.user-jick').val(),
-        user_jdate: $('.user-jdate input').val(), 
-        user_odate: $('.user-odate input').val(), 
-        user_id: $('.user-id').val(),
-        user_pwd: $('.user-pwd').val(),
-        user_phone: $('.user-phone').val(),
-        user_add: $('.user-add').val(),
-        user_bigo: $('.user-bigo').val()
-    };
+  // 저장 버튼 클릭 시
+  $('#saveCorrStatus').click(function(event) {
+    event.preventDefault();
+    //var formData = new FormData($('#corrForm')[0]);
+    var formData = $('#corrForm').serialize();
+    if (selectedRowData && selectedRowData.user_code) {
+      formData.append('user_code', selectedRowData.user_code);  // 수정 시 user_code 추가
+    }
+/*     for (var pair of formData.entries()) {
+        console.log(pair[0] + ': ' + pair[1]);
+      } */
+        
 
     $.ajax({
-        type: "POST",
-        url: "/tkheat/management/userinsert/save",
-        contentType: "application/json",
-        data: JSON.stringify(userData),
-        success: function(response) {
-        	alert(response.message);        
-            $('.userModal').hide();          
-            location.reload(); 
-        },
-        error: function(xhr) {
-            alert("등록 실패: " + xhr.responseText);
+      url: "/tkheat/user/insert",
+      type: "POST",
+      data: formData,
+      //processData: false,
+      //contentType: false,
+      success: function(result) {
+        console.log(result);
+        if (result.status === "OK") {
+            alert(result.message); // "사용자 정보가 성공적으로 저장되었습니다."
+            $('#modalContainer').hide();
+            dataTable.setData("/tkheat/user/selectList", {});
+            selectedRowData = null;
+        } else {
+            alert("오류: " + result.data); 
         }
+      },
+      error: function() {
+        alert('저장 중 오류가 발생했습니다.');
+      }
     });
+  });
+
+  //수정 버튼 클릭 시
+  $('#updateCorrStatus').click(function(event) {
+    event.preventDefault();
+    //var formData = new FormData($('#corrForm')[0]);
+    var formData = $('#corrForm').serialize();
+    if (selectedRowData && selectedRowData.user_code) {
+      formData.append('user_code', selectedRowData.user_code);  // 수정 시 user_code 추가
+    }
+/*     for (var pair of formData.entries()) {
+        console.log(pair[0] + ': ' + pair[1]);
+      } */
+        
+
+    $.ajax({
+      url: "/geomet/user/userInsert/update",
+      type: "POST",
+      data: formData,
+      //processData: false,
+      //contentType: false,
+      success: function() {
+        alert("수정되었습니다!");
+        $('#modalContainer').hide();
+    
+        dataTable.setData("/geomet/user/userInsert/select", {});
+        selectedRowData = null;
+      },
+      error: function() {
+        alert('저장 중 오류가 발생했습니다.');
+      }
+    });
+  });
 });
-	
+</script>
 
-    //엑셀 다운로드
-	$(".excel-button").click(function () {
-	    const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-	    const filename = "작업자등록_" + today + ".xlsx";
-	    userTable.download("xlsx", filename, { sheetName: "작업자등록" });
-	});
 
-    </script>
-
-	</body>
+</body>
 </html>
