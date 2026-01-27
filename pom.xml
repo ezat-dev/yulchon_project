@@ -2,9 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>com.tkheat</groupId>
+	<groupId>com.yulchon</groupId>
 	<artifactId>web</artifactId>
-	<name>ezPublic</name>
+	<name>yulchon</name>
 	<packaging>war</packaging>
 	<version>1.0.0-BUILD-SNAPSHOT</version>
 	<properties>
@@ -14,7 +14,7 @@
 	</properties>
 	
   <build>
-  	<finalName>ezPublic</finalName><!-- 나중에 war파일의 이름 -->
+  	<finalName>yulchon</finalName><!-- 나중에 war파일의 이름 -->
   	<plugins>
   		<plugin>
   			<artifactId>maven-compiler-plugin</artifactId>
@@ -524,5 +524,12 @@
         <artifactId>spring-security-config</artifactId>
         <version>${spring.version}</version>
     </dependency>
+    
+      <!-- 엑셀 파일 인쇄 -->
+  <dependency>
+    <groupId>com.hynnet</groupId>
+    <artifactId>jacob</artifactId>
+    <version>1.18</version>
+</dependency>
   </dependencies>
 </project>
