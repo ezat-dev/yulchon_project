@@ -39,14 +39,21 @@ public class PrintExcel {
 	//고이데 KAB
 	public Map<String, Object> printKoideKab(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+		
+		ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -61,12 +68,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        excel.setProperty("ScreenUpdating", false);
+
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "F4", data.getExtra_bundle_no());
@@ -125,27 +135,42 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
-		}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
+	    }
 		return resultMap;
 	}
 	
 	//고이데 KCB
 	public Map<String, Object> printKoideKcb(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -160,13 +185,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "H5", data.getExtra_bundle_no());
@@ -226,13 +253,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -240,13 +273,22 @@ public class PrintExcel {
 	//고이데 KKB
 	public Map<String, Object> printKoideKkb(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -261,13 +303,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "H5", data.getExtra_bundle_no());
@@ -327,13 +371,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -341,13 +391,22 @@ public class PrintExcel {
 	//SANKIN
 	public Map<String, Object> printKoideSankin(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -362,13 +421,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "F4", data.getExtra_bundle_no());
@@ -427,13 +488,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -441,13 +508,22 @@ public class PrintExcel {
 	//KKM
 	public Map<String, Object> printKkm(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -462,14 +538,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "B3", data.getInvoice_name());
 			putCellValue(sheet, "B4", data.getExtra_part_no());
@@ -481,6 +559,9 @@ public class PrintExcel {
 			putCellValue(sheet, "B9", data.getWgt_inventory());
 			putCellValue(sheet, "B10", data.getExtra_packing_inspection());
 			putCellValue(sheet, "B12", data.getExtra_bundle_no());	
+			if(data.getOut_diameter().contains("48.6")) {
+				putCellValue(sheet, "E11", "yellow");	
+			}
 
 			// [3] QR 이미지 삽입 (D1 셀 위치)
 			Dispatch shapes = Dispatch.get(sheet, "Shapes").toDispatch();
@@ -525,13 +606,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -539,13 +626,22 @@ public class PrintExcel {
 	//KOB
 	public Map<String, Object> printKob(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+		
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -560,13 +656,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "B3", data.getInvoice_name());
@@ -623,13 +721,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -637,13 +741,22 @@ public class PrintExcel {
 	//CASH
 	public Map<String, Object> printCash(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -658,14 +771,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			String rawDate = data.getLbl_date();
 			String formattedDate = "";
 			if (rawDate != null && rawDate.length() == 8) {
@@ -740,13 +855,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -754,13 +875,22 @@ public class PrintExcel {
 	//ELM2
 	public Map<String, Object> printElm2(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -775,14 +905,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			String rawDate = data.getLbl_date();
 			String formattedDate = "";
 			if (rawDate != null && rawDate.length() == 8) {
@@ -851,13 +983,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -865,14 +1003,23 @@ public class PrintExcel {
 	//KEEPRO
 	public Map<String, Object> printKeepro(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -887,13 +1034,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "B4", data.getExtra_packing_inspection());
@@ -947,13 +1096,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -961,14 +1116,23 @@ public class PrintExcel {
 	//MBI
 	public Map<String, Object> printMbi(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -983,13 +1147,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			int totalLength = Integer.parseInt(data.getLbl_real_length())/1000*(Integer.parseInt(data.getQty_inventory()));
 			// [2] 값 넣기 (Null 방어 로직 추가)
@@ -1046,13 +1212,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1060,14 +1232,23 @@ public class PrintExcel {
 	//MMP
 	public Map<String, Object> printMmp(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1082,13 +1263,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			System.out.println("item_seq_total: " + data.getItem_seq_total());
 			// [2] 값 넣기 (Null 방어 로직 추가)
@@ -1140,13 +1323,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1154,14 +1343,23 @@ public class PrintExcel {
 	//NOK
 	public Map<String, Object> printNok(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1176,13 +1374,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			int totalLength = Integer.parseInt(data.getLbl_real_length())/1000*(Integer.parseInt(data.getQty_inventory()));
 			
@@ -1238,13 +1438,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1252,14 +1458,23 @@ public class PrintExcel {
 	//NST
 	public Map<String, Object> printNst(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1274,13 +1489,15 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
 
 			String[] part = data.getCd_materail().split(" ");
 			String material1 = part[2];
@@ -1338,13 +1555,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1352,14 +1575,23 @@ public class PrintExcel {
 	//PROFENDER
 	public Map<String, Object> printProfender(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1374,17 +1606,19 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "B9", data.getExtra_bundle_no());
-			putCellValue(sheet, "D4", "P/O No.: " + data.getCustomer_product_code_number());
+			putCellValue(sheet, "D4", "P/O No.: " + data.getExtra_order_no());
 			putCellValue(sheet, "E6", data.getWgt_inventory() + " KG");
 			putCellValue(sheet, "E8", data.getQty_inventory());
 			putCellValue(sheet, "E10", data.getExtra_invoice_no());
@@ -1432,13 +1666,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1446,14 +1686,23 @@ public class PrintExcel {
 	//DKK
 	public Map<String, Object> printDkk(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1468,14 +1717,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			// 엑셀 실행
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "H4", data.getExtra_bundle_no());
 			putCellValue(sheet, "E5", data.getCustomer_product_code_number());
@@ -1532,13 +1783,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1546,15 +1803,23 @@ public class PrintExcel {
 	//KTH
 	public Map<String, Object> printKth(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbooks = null;
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1569,19 +1834,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			// 엑셀 실행
-			
-			//workbooks = excel.getProperty("Workbooks").toDispatch();
-			//workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
-			
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "H4", data.getExtra_bundle_no());
 			putCellValue(sheet, "E5", data.getCustomer_product_code_number());
@@ -1592,7 +1854,7 @@ public class PrintExcel {
 			putCellValue(sheet, "G7", data.getExtra_packing_inspection());
 			putCellValue(sheet, "F8", data.getExtra_invoice_no());
 			putCellValue(sheet, "L8", getTodayFormattedDkk());
-			putCellValue(sheet, "E9", data.getWgt_inventory());
+			putCellValue(sheet, "E9", data.getExtra_weight());
 			putCellValue(sheet, "K9", data.getQty_inventory());
 			putCellValue(sheet, "K7", data.getRemarks()); //비고
 
@@ -1638,13 +1900,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1652,15 +1920,23 @@ public class PrintExcel {
 	//KPS
 	public Map<String, Object> printKps(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbooks = null;
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1675,19 +1951,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			// 엑셀 실행
-			
-			//workbooks = excel.getProperty("Workbooks").toDispatch();
-			//workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
-			
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "B3", data.getExtra_invoice_no());
 			putCellValue(sheet, "B4", data.getExtra_part_no());
@@ -1742,13 +2015,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1756,15 +2035,23 @@ public class PrintExcel {
 	//KMEX
 	public Map<String, Object> printKmex(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbooks = null;
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1779,19 +2066,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			// 엑셀 실행
-			
-			//workbooks = excel.getProperty("Workbooks").toDispatch();
-			//workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
-			
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			// [2] 값 넣기 (Null 방어 로직 추가)
 			putCellValue(sheet, "F4", data.getExtra_bundle_no());
 			putCellValue(sheet, "E5", data.getCustomer_product_code_number());
@@ -1847,13 +2131,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1861,13 +2151,22 @@ public class PrintExcel {
 	//THAI AUTO
 	public Map<String, Object> printThaiAuto(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1882,14 +2181,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			String rawDate = data.getLbl_date();
 			String formattedDate = "";
 			if (rawDate != null && rawDate.length() == 8) {
@@ -1964,13 +2265,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
@@ -1978,13 +2285,22 @@ public class PrintExcel {
 	//PIONEER
 	public Map<String, Object> printPioneer(Management data, String file_path) {
 		Map<String, Object> resultMap = new HashMap<>();
-		ActiveXComponent excel = ExcelManager.getInstance().getExcel();
-		Dispatch workbook = ExcelManager.getInstance().getWorkbook(file_path);
-		Dispatch sheet = null;
+
+		// [변경 1] 변수 선언 위치 변경 및 초기화
+	    ActiveXComponent excel = null;
+	    Dispatch workbook = null;
+	    Dispatch sheet = null;
+	    
 		//QR 임시 저장 경로
 		String qrTempPath = "D:\\\\율촌_쉬핑마크_양식\\\\QR임시저장경로\\\\qr_temp.png"; 
 		
 		try {
+			// 싱글톤 매니저의 풀에서 엑셀 인스턴스를 하나 빌려오기
+	        excel = ExcelManager.getInstance().borrowExcel();
+	        if (excel == null) {
+	            throw new Exception("사용 가능한 엑셀 인스턴스가 없습니다. 잠시 후 다시 시도해주세요.");
+	        }
+	        
 			// QR 이미지 생성 부분
 			String qrContent = data.getLbl_lot_no(); 
 			if (qrContent == null || qrContent.isEmpty()) qrContent = "No Data";
@@ -1999,14 +2315,16 @@ public class PrintExcel {
 			Path path = FileSystems.getDefault().getPath(qrTempPath);
 			MatrixToImageWriter.writeToPath(bitMatrix, "PNG", path);
 
+			// [변경 3] 빌려온 엑셀로 워크북 열기
+	        Dispatch workbooks = excel.getProperty("Workbooks").toDispatch();
+	        // 매번 새로 열어야 동시성 충돌이 없습니다.
+	        workbook = Dispatch.call(workbooks, "Open", file_path).toDispatch();
 
-			//속도 최적화
-			excel.setProperty("ScreenUpdating", false);
+	        excel.setProperty("ScreenUpdating", false);
 
-			// 시트 가져오기
-			Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
-			sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
-			
+	        Dispatch worksheets = Dispatch.get(workbook, "Worksheets").toDispatch();
+	        sheet = Dispatch.call(worksheets, "Item", new Variant(1)).toDispatch();
+
 			String rawDate = data.getLbl_date();
 			String formattedDate = "";
 			if (rawDate != null && rawDate.length() == 8) {
@@ -2081,13 +2399,19 @@ public class PrintExcel {
 			resultMap.put("result", false);
 			resultMap.put("message", "인쇄 중 오류가 발생했습니다. " + e.getMessage());
 		}finally {
-			try {
-			} catch (Exception ignore) {
-			}
-			try {
-				excel.setProperty("ScreenUpdating", true);
-			} catch (Exception ignore) {
-			}
+			// 중요: 자원 해제 및 풀 반납
+	        try {
+	            if (workbook != null) {
+	                // 저장하지 않고 닫기
+	                Dispatch.call(workbook, "Close", new Variant(false));
+	            }
+	        } catch (Exception ignore) {}
+	        
+	        if (excel != null) {
+	            try { excel.setProperty("ScreenUpdating", true); } catch (Exception ignore) {}
+	            // 다 쓴 엑셀 인스턴스를 다시 풀에 넣어줍니다.
+	            ExcelManager.getInstance().returnExcel(excel);
+	        }
 		}
 		return resultMap;
 	}
