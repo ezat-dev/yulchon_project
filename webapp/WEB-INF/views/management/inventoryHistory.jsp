@@ -719,7 +719,7 @@ $(function() {
 	        return;
 	    }
 
-	    if (selectedRowData.invoice_is_shipped !== 'Y') {
+	    if ((selectedRowData.invoice_is_shipped || "").trim() !== 'Y') {
 	        alert("출하 완료 상태의 인보이스만 취소할 수 있습니다.");
 	        return;
 	    }

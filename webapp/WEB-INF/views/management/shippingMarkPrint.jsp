@@ -11,7 +11,8 @@
 <script
 	src="https://cdn.jsdelivr.net/npm/ionicons@latest/dist/ionicons/ionicons.js"></script>
 <script src="https://unpkg.com/@zxing/library@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script
+	src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <%@include file="../include/pluginpage.jsp"%>
 <title>율촌</title>
 <style>
@@ -98,6 +99,12 @@ body {
 	background-color: #357abd;
 }
 
+/* 인보이스 교체가 끝나기 전 출력 불가 상태 */
+.btn-print:disabled, .btn-print:disabled:hover {
+	background-color: #b5b5b5;
+	cursor: not-allowed;
+}
+
 .btn-back {
 	background-color: #6c757d;
 	color: white;
@@ -175,23 +182,23 @@ body {
 		font-size: 14px;
 	}
 }
+
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-#loadingOverlay{
-display: none; 
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100%; 
-    background: rgba(0,0,0,0.7); /* 배경을 좀 더 어둡게 해서 가독성 높임 */
-    
-    /* 중요: 버튼의 999999보다 더 높은 숫자를 부여 */
-    z-index: 9999999 !important; 
-    
-    flex-direction: column; 
-    align-items: center; 
-    justify-content: center; 
-    color: white;
+
+#loadingOverlay {
+	display: none;
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background: rgba(0, 0, 0, 0.7); /* 배경을 좀 더 어둡게 해서 가독성 높임 */
+	/* 중요: 버튼의 999999보다 더 높은 숫자를 부여 */
+	z-index: 9999999 !important;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	color: white;
 }
 </style>
 </head>
@@ -202,7 +209,7 @@ display: none;
 		<div class="info-table-container">
 			<table class="info-table">
 				<tbody>
-<!-- 					<tr>
+					<!-- 					<tr>
 						<th>품목명</th>
 						<td id="nm_item"></td>
 					</tr> -->
@@ -231,14 +238,17 @@ display: none;
 		</div>
 
 		<div class="button-container">
-			<button class="btn btn-print" onclick="handlePrint()">출력</button>
+			<button class="btn btn-print" onclick="handlePrint()" disabled>출력</button>
 			<button class="btn btn-back" onclick="handleBack()">뒤로가기</button>
 		</div>
 	</div>
-<div id="loadingOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999999; flex-direction:column; align-items:center; justify-content:center; color:white;">
-    <div class="spinner" style="width:50px; height:50px; border:5px solid #f3f3f3; border-top:5px solid #3498db; border-radius:50%; animation:spin 1s linear infinite;"></div>
-    <p style="margin-top:15px; font-weight:bold;">쉬핑마크 출력 준비 중입니다. 잠시만 기다려 주세요...</p>
-</div>
+	<div id="loadingOverlay"
+		style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 999999; flex-direction: column; align-items: center; justify-content: center; color: white;">
+		<div class="spinner"
+			style="width: 50px; height: 50px; border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+		<p style="margin-top: 15px; font-weight: bold;">쉬핑마크 출력 준비 중입니다.
+			잠시만 기다려 주세요...</p>
+	</div>
 
 	<script>
 	let lotValue = "";
@@ -295,11 +305,18 @@ display: none;
 	// timeBetweenScans는 단일 디코딩이면 큰 의미 없지만, 생성자 시그니처 맞추기 용도도 있음
 	const codeReader = new ZXing.BrowserMultiFormatReader(hints, 200);
 	
+	// 스캔한 품목의 인보이스와 선택한 인보이스가 같을 때만 출력 가능
+	// (다르면 교체 완료 후 화면이 다시 열리면서 같아짐. 교체 전에 출력되면 출하목록이 중복 저장됨)
+	function isPrintable() {
+	    return invoice_no != null && invoice_no != "" && invoice_no == selectedInvoiceNo;
+	}
+
 	$(document).ready(function() {
 	    invoice_no = "${data.invoice_no}";
 	    selectedInvoiceNo = "${selectedInvoiceNo}";
 	    selectedInvoiceName = "${selectedInvoiceName}";
-	    
+	    $('.btn-print').prop('disabled', !isPrintable());
+
 	    lot_no = "${data.lbl_lot_no}";
 	    customer_product_code_number = "${data.customer_product_code_number}";
 	    cd_item = "${data.cd_item}";
@@ -580,6 +597,10 @@ display: none;
       
       if(!lot_no){
           alert("Lot No가 없습니다. 다시 스캔해주세요.");
+          return;
+          }
+      if(!isPrintable()){
+          alert("인보이스 교체가 완료된 후 출력해주세요.");
           return;
           }
     	$.ajax({

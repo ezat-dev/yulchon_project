@@ -41,14 +41,16 @@ INNER JOIN B_ITEM C WITH (NOLOCK)
 INNER JOIN ez_inventory_lot_ext AS eile
     ON A.LBL_LOT_NO = eile.ext_lot_no
 
-LEFT JOIN ez_invoice_inventory_mapping eiim
-    ON eiim.lot_no = A.LBL_LOT_NO
-LEFT JOIN ez_invoice_name ein
-    ON eiim.invoice_no = ein.invoice_no
+LEFT JOIN (
+    SELECT m.*
+    FROM ez_invoice_inventory_mapping m
+    INNER JOIN ez_invoice_name n ON m.invoice_no = n.invoice_no
+    WHERE n.invoice_is_shipped IS NULL   -- 아직 출하완료/취소/리셋 안 된 것만
+) eiim ON eiim.lot_no = A.LBL_LOT_NO
 
 WHERE B.QTY_INVENTORY != 0
   AND eiim.invoice_no IS NULL
-  AND B.CD_WH = 'YC_FG3' 
+  AND B.CD_WH = 'YC_FG3'
 </select>
 
 <!-- 인보이스 조회 -->

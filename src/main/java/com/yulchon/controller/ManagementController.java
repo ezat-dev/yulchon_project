@@ -65,6 +65,7 @@ public class ManagementController {
 	private static final String THAIAUTO_FILE_PATH = "D:/율촌_쉬핑마크_양식/쉬핑마크_THAIAUTO_양식.xlsx";
 	private static final String PIONEER_FILE_PATH = "D:/율촌_쉬핑마크_양식/쉬핑마크_PIONEER_양식.xlsx";
 	private static final String PCT_FILE_PATH = "D:/율촌_쉬핑마크_양식/쉬핑마크_PCT_양식.xlsx";
+	//private static final String WINTECH_FILE_PATH = "D:/율촌_쉬핑마크_양식/쉬핑마크_WINTCH_양식.xlsx";
 
 	private static final Logger logger = Logger.getLogger(LogAspect.class);
 	
@@ -118,6 +119,7 @@ public class ManagementController {
 	    PRINT_METHOD_MAP.put("타이오토",  (data, path) -> printExcel.printThaiAuto(data, path));
 	    PRINT_METHOD_MAP.put("PIONEER",   (data, path) -> printExcel.printPioneer(data, path));
 	    PRINT_METHOD_MAP.put("PCT",       (data, path) -> printExcel.printProfenderPct(data, path));
+	    PRINT_METHOD_MAP.put("WINTECH",       (data, path) -> printExcel.printWintech(data, path));
 	    
 	    // PREVIEW_METHOD_MAP 초기화
 	    PREVIEW_METHOD_MAP = new HashMap<>();
@@ -142,6 +144,7 @@ public class ManagementController {
 	    PREVIEW_METHOD_MAP.put("타이오토",  (data, path) -> previewExcel.previewThaiAuto(data, path));
 	    PREVIEW_METHOD_MAP.put("PIONEER",   (data, path) -> previewExcel.previewPioneer(data, path));
 	    PREVIEW_METHOD_MAP.put("PCT",       (data, path) -> previewExcel.previewProfenderPct(data, path));
+	    PREVIEW_METHOD_MAP.put("WINTECH",       (data, path) -> previewExcel.previewWintech(data, path));
 	    // 양식 없는 고객사는 넣지 않음 - null 체크로 400 반환
 	}
 
@@ -945,6 +948,8 @@ public class ManagementController {
 
 	    // 파일명 없으면 자동으로 양식 없는 고객사 처리
 	    if (matched.getCustomer_shippingmark_file_name() == null || matched.getCustomer_shippingmark_file_name().trim().isEmpty()) {
+	    	System.out.println("matched customer_key = " + matched.getCustomer_key()
+	        + ", file = " + matched.getCustomer_shippingmark_file_name());
 	        System.out.println("양식 없는 고객사 미리보기");
 	        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
 	    }
