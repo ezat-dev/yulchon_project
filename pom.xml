@@ -44,8 +44,7 @@
   				<url>http://192.168.1.247/manager/text</url>
   				<server>tomcatserver</server>
   				<path>/</path>
-  				<username>admin</username>
-  				<password>REMOVED</password>
+  				<!-- 계정 정보는 ~/.m2/settings.xml 의 <server><id>tomcatserver</id> 에 설정 -->
   			</configuration>
   		</plugin>
   	</plugins>
