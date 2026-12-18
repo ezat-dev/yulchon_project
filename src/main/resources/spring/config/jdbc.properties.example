@@ -1,0 +1,5 @@
+# 이 파일을 jdbc.properties로 복사한 뒤 실제 값을 넣으세요. (jdbc.properties는 git에 올리지 않음)
+jdbc.driverClassName=com.microsoft.sqlserver.jdbc.SQLServerDriver
+jdbc.url=jdbc:sqlserver://HOST:1433;DataBaseName=DBNAME;
+jdbc.username=
+jdbc.password=

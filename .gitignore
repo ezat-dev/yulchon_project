@@ -2,3 +2,7 @@ target/
 *.war
 *.class
 *.class
+
+# DB 접속 정보
+jdbc.properties
+db.properties
